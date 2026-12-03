@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Accès restreint</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="ciel"></canvas>
+
+<main id="forteresse">
+  <header><span class="led"></span> FORTERESSE NUMÉRIQUE · NIVEAU 5</header>
+  <div class="scene">
+    <div class="halo"></div>
+    <div class="porte" id="porte">
+      <div class="rivets" id="rivets"></div>
+      <div class="anneau"></div>
+      <div class="volant" id="volant"><i></i><i></i><i></i><b></b></div>
+    </div>
+  </div>
+  <form id="form" autocomplete="off">
+    <label for="mdp">Identification requise</label>
+    <input id="mdp" type="password" placeholder="mot de passe" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <button id="ok">DÉVERROUILLER</button>
+    <p id="etat" role="status">Système verrouillé</p>
+  </form>
+</main>
+
+<div id="flash"></div>
+
+<section id="tresor" hidden>
+  <h1 id="titre"></h1>
+  <div id="galerie"></div>
+  <footer>
+    <p id="message"></p>
+    <button id="encore">Encore 5 souvenirs ♥</button>
+  </footer>
+</section>
+
+<script src="vendor/three.min.js"></script>
+<script src="coffre-crypto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

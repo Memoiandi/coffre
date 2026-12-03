@@ -87,27 +87,24 @@ async function montrer(images) {
   urls.forEach(URL.revokeObjectURL); urls = images.map(i => i.src);
   // la 3e carte est celle du centre
   images.forEach(img => { const c = document.createElement('div'); c.className = 'carte'; c.append(img); g.append(c);
-    c.onclick = ev => {
-      ev.stopPropagation();
-      const deja = c.classList.contains('zoom'); dezoom();
-      if (!deja) {
-        c.style.setProperty('--k', Math.min(g.clientWidth * .86 / c.offsetWidth, g.clientHeight * .9 / c.offsetHeight));
-        c.style.transitionDelay = '0s'; c.classList.add('zoom');
-      }
-    };
+    c.onclick = () => pleinEcran(img.src);
   });
   placer(); void g.offsetWidth;
   [...g.children].forEach((c, i) => setTimeout(() => { c.classList.add('la'); eclat(); }, 200 + i * 380));
 }
-const dezoom = () => document.querySelectorAll('.zoom').forEach(c => c.classList.remove('zoom'));
-$('#tresor').addEventListener('click', dezoom);
+function pleinEcran(src) {
+  const vue = document.createElement('div'), img = new Image();
+  vue.className = 'plein'; img.src = src; img.alt = 'Souvenir en grand';
+  vue.append(img); vue.onclick = () => vue.remove(); document.body.append(vue);
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') $('.plein')?.remove(); });
 addEventListener('resize', placer);
 addEventListener('pointermove', e => $('#galerie').style.setProperty('--px', (e.clientX / innerWidth - .5) * 16 + 'deg'));
 $('#encore').onclick = async e => {
   e.stopPropagation(); const b = e.currentTarget; b.disabled = true;
   try {
     const suite = tirer();
-    document.querySelectorAll('.carte').forEach(c => { c.classList.remove('la','zoom'); });
+    document.querySelectorAll('.carte').forEach(c => { c.classList.remove('la'); });
     await attendre(800); montrer(await suite);
   } catch { $('#message').textContent = 'Connexion perdue, réessaie ♥'; }
   b.disabled = false;

@@ -39,11 +39,14 @@ button:disabled{opacity:.5}
 
 #tresor{position:fixed;inset:0;display:flex;flex-direction:column;font-family:"Snell Roundhand","Dancing Script",Georgia,serif;font-style:italic;text-align:center}
 h1{font-weight:400;font-size:clamp(28px,8vw,54px);padding:max(14px,env(safe-area-inset-top)) 12px 4px;text-shadow:0 0 18px #ff5c9d;min-height:1.6em}
-#galerie{flex:1;position:relative;perspective:1100px;transform-style:preserve-3d}
-.carte{position:absolute;left:50%;top:50%;padding:7px 7px 18px;background:linear-gradient(145deg,#fff,#ffe4ee);border-radius:5px;box-shadow:0 18px 38px #0009,0 0 24px #ff4f9455;cursor:pointer;opacity:0;transform:translate(-50%,-50%) translateZ(-900px) rotateY(540deg) scale(.05);transition:transform 1.5s cubic-bezier(.16,1.15,.3,1),opacity .5s}
+#galerie{flex:1;position:relative;perspective:1100px;transform-style:preserve-3d;pointer-events:none}
+.carte{pointer-events:auto;position:absolute;left:50%;top:50%;padding:7px 7px 18px;background:linear-gradient(145deg,#fff,#ffe4ee);border-radius:5px;box-shadow:0 18px 38px #0009,0 0 24px #ff4f9455;cursor:pointer;opacity:0;transform:translate(-50%,-50%) translateZ(-900px) rotateY(540deg) scale(.05);transition:transform 1.5s cubic-bezier(.16,1.15,.3,1),opacity .5s}
 .carte img{display:block;border-radius:2px;max-width:var(--mw);max-height:var(--mh)}
 .carte.la{opacity:1;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) translateZ(var(--z)) rotateX(var(--rx,0deg)) rotateY(calc(var(--ry) + var(--px,0deg))) rotate(var(--r))}
-.carte.zoom{z-index:10;transition-duration:.7s;transform:translate(-50%,-50%) translateZ(120px) scale(var(--k))}
+.plein{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:#0d0208f5;cursor:zoom-out;animation:fondu .3s}
+.plein img{width:100%;height:100%;object-fit:contain;animation:grandit .45s cubic-bezier(.16,1.15,.3,1)}
+@keyframes fondu{from{opacity:0}}
+@keyframes grandit{from{transform:scale(.4)}}
 footer{padding:6px 14px max(16px,env(safe-area-inset-bottom));position:relative;z-index:5}
 #message{font-size:clamp(17px,4.5vw,24px);margin-bottom:10px}
 #encore{background:linear-gradient(90deg,#ff4f94,#ff8fb8);color:#fff;border-radius:40px;font-family:Georgia,serif;letter-spacing:.03em;box-shadow:0 0 22px #ff4f9488}

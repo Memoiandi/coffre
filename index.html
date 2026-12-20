@@ -70,9 +70,26 @@
 <section id="programme" class="vue" hidden>
   <button class="retour" type="button" data-retour>‹ Menu</button>
   <h1>Le 24 décembre</h1>
-  <svg class="grand" viewBox="0 0 160 110" aria-hidden="true"><use href="#panneau"/></svg>
-  <p class="sous">Le chantier avance… ton après-midi se prépare.</p>
+  <div id="prog-vide">
+    <svg class="grand" viewBox="0 0 160 110" aria-hidden="true"><use href="#panneau"/></svg>
+    <p class="sous">Le chantier avance… ton après-midi se prépare.</p>
+  </div>
+  <div id="frise" hidden></div>
 </section>
+
+<div id="detail" class="detail" hidden role="dialog" aria-modal="true">
+  <button class="fermer" type="button" aria-label="Fermer">×</button>
+  <div class="d-photo"><img alt=""></div>
+  <div class="d-corps">
+    <p class="d-etiq"></p>
+    <h2 class="d-titre"></h2>
+    <p class="d-texte"></p>
+  </div>
+  <div class="d-actions">
+    <button type="button" id="d-valider">Valider ♥</button>
+    <button type="button" id="d-autre" class="sec"></button>
+  </div>
+</div>
 
 <div id="pin" class="modale" hidden>
   <form id="pin-form" class="boite" autocomplete="off">

@@ -42,7 +42,7 @@ $('#form').addEventListener('submit', async e => {
   $('#forteresse').classList.add('part'); $('#flash').classList.add('on'); await attendre(750);
   $('#forteresse').hidden = true; document.body.classList.add('ouvert');
   $('#titre').textContent = $('#menu-titre').textContent = contenu.titre; $('#message').textContent = contenu.message;
-  suite = prochaines; suite.catch(() => {});
+  suite = prochaines; suite.catch(() => {}); chargerProgramme();
   $('#menu').hidden = false; coeurs(); $('#flash').classList.remove('on');
 });
 
@@ -172,7 +172,7 @@ $('#t-photos').onclick = async () => {
 // Code du chantier (réglable dans config.js ; pin vide = pas de code)
 const PIN = (typeof CONFIG !== 'undefined' && CONFIG.pin) ? String(CONFIG.pin) : '';
 $('#t-prog').onclick = () => {
-  if (!PIN || pinOk) return aller('programme');
+  if (!PIN || pinOk) return versProgramme();
   $('#pin-champ').value = ''; $('#pin-etat').textContent = ''; $('#pin').hidden = false;
   setTimeout(() => $('#pin-champ').focus(), 60);
 };
@@ -180,7 +180,101 @@ $('#pin').addEventListener('click', e => { if (e.target.id === 'pin') $('#pin').
 addEventListener('keydown', e => { if (e.key === 'Escape') $('#pin').hidden = true; });
 $('#pin-form').addEventListener('submit', e => {
   e.preventDefault(); const f = e.currentTarget;
-  if ($('#pin-champ').value.trim() === PIN) { pinOk = true; $('#pin').hidden = true; aller('programme'); return; }
+  if ($('#pin-champ').value.trim() === PIN) { pinOk = true; $('#pin').hidden = true; versProgramme(); return; }
   $('#pin-etat').textContent = 'Code incorrect';
   f.classList.remove('refus'); void f.offsetWidth; f.classList.add('refus'); navigator.vibrate?.(80);
 });
+
+// ---------- programme du 24 décembre ----------
+// Contenu chiffré (coffre/programme.bin + images .bin), lu avec la même clé que les photos.
+const STOCK = 'coffre-amani:programme:v1';
+let prog = null, progPromesse = null, choisis = {}, ouvertes = new Set(), ctxDetail = null;
+const imgsProg = new Map();
+const lireChoix = () => { try { return JSON.parse(localStorage.getItem(STOCK)) || {}; } catch { return {}; } };
+const ecrireChoix = () => { try { localStorage.setItem(STOCK, JSON.stringify(choisis)); } catch {} };
+
+function chargerProgramme() {
+  return progPromesse = (async () => {
+    try {
+      const r = await lire('programme.bin');
+      return JSON.parse(Coffre.td.decode(await Coffre.open(cle, new Uint8Array(await r.arrayBuffer()))));
+    } catch { return null; }   // pas encore de programme : la page « chantier » reste affichée
+  })();
+}
+function imageProg(nom) {
+  if (!imgsProg.has(nom)) imgsProg.set(nom, lire(nom).then(async r =>
+    URL.createObjectURL(new Blob([await Coffre.open(cle, new Uint8Array(await r.arrayBuffer()))], {type:'image/jpeg'})))
+    .catch(e => { imgsProg.delete(nom); throw e; }));
+  return imgsProg.get(nom);
+}
+async function versProgramme() {
+  aller('programme');
+  prog = await (progPromesse || chargerProgramme());
+  const ok = !!(prog && prog.etapes && prog.etapes.length);
+  $('#prog-vide').hidden = ok; $('#frise').hidden = !ok;
+  if (!ok) return;
+  choisis = lireChoix();
+  try { await dessinerFrise(); } catch { $('#frise').textContent = 'Connexion perdue, réessaie ♥'; }
+}
+const trait = () => Object.assign(document.createElement('div'), {className:'trait'});
+const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt) x.textContent = txt; return x; };
+
+async function dessinerFrise() {
+  const f = $('#frise'), haut = f.scrollTop; f.innerHTML = '';
+  for (const e of prog.etapes) {
+    const bloc = el('div', 'etape'), c = e.choix.find(x => x.id === choisis[e.id]);
+    bloc.append(el('div', 'heure', e.heure), trait());
+    if (c && !ouvertes.has(e.id)) {
+      // choix validé : le choix disparaît, il reste la miniature
+      const w = el('div', 'mini-bloc'), b = await carte(e, c, 0, c, true);
+      b.append(el('span', 'coche', '✓'));
+      b.onclick = () => { ouvertes.add(e.id); dessinerFrise(); };
+      w.append(b, el('p', 'astuce', 'touche pour changer')); bloc.append(w);
+    } else {
+      const g = el('div', 'choix');
+      for (const [k, x] of e.choix.entries()) g.append(await carte(e, x, k, c, false));
+      bloc.append(g);
+      if (c) {
+        const gar = el('button', 'garder', 'Garder « ' + c.titre + ' »'); gar.type = 'button';
+        gar.onclick = () => { ouvertes.delete(e.id); dessinerFrise(); }; bloc.append(gar);
+      }
+    }
+    bloc.append(trait()); f.append(bloc);
+  }
+  f.append(el('div', 'suite', '?'), el('p', 'suite-txt', 'la suite se prépare…'));
+  f.scrollTop = haut;
+}
+async function carte(e, x, k, courant, mini) {
+  const b = el('button', 'carte-choix' + (mini ? ' mini' : '') + (!mini && courant && courant.id === x.id ? ' choisi' : ''));
+  b.type = 'button';
+  const im = new Image(); im.alt = ''; im.src = await imageProg(x.mini); im.style.objectPosition = x.pos || '50% 50%';
+  b.append(im);
+  if (!mini) { b.append(el('span', 'num', 'Choix ' + (k + 1))); if (courant && courant.id === x.id) b.append(el('span', 'coche', '✓')); }
+  b.append(el('span', 'nom', x.titre));
+  if (!mini) b.onclick = () => ouvrirDetail(e, x.id);
+  return b;
+}
+
+// fiche détaillée d'un choix : photo, commentaire, Valider / Voir l'autre choix
+function ouvrirDetail(e, id) { ctxDetail = {e, id}; $('#detail').hidden = false; remplirDetail(); }
+function fermerDetail() { $('#detail').hidden = true; ctxDetail = null; }
+async function remplirDetail() {
+  const {e, id} = ctxDetail, i = e.choix.findIndex(x => x.id === id), c = e.choix[i];
+  const ia = (i + 1) % e.choix.length;
+  const d = $('#detail'), img = d.querySelector('.d-photo img');
+  d.querySelector('.d-etiq').textContent = 'Choix ' + (i + 1) + ' · ' + e.heure;
+  d.querySelector('.d-titre').textContent = c.titre; d.querySelector('.d-texte').textContent = c.texte;
+  const deja = choisis[e.id] === id;
+  $('#d-valider').textContent = deja ? 'Ton choix ✓' : 'Valider ♥'; $('#d-valider').disabled = deja;
+  $('#d-autre').hidden = e.choix.length < 2; $('#d-autre').textContent = 'Voir le choix ' + (ia + 1);
+  img.style.objectPosition = c.pos || '50% 50%';
+  try { img.src = await imageProg(c.photo); } catch { img.removeAttribute('src'); }
+  d.querySelectorAll('.d-photo, .d-corps').forEach(n => { n.classList.remove('ent'); void n.offsetWidth; n.classList.add('ent'); });
+}
+$('#d-autre').onclick = () => { const {e, id} = ctxDetail, i = e.choix.findIndex(x => x.id === id); ctxDetail.id = e.choix[(i + 1) % e.choix.length].id; remplirDetail(); };
+$('#d-valider').onclick = () => {
+  const {e, id} = ctxDetail; choisis[e.id] = id; ecrireChoix(); ouvertes.delete(e.id);
+  fermerDetail(); eclat(); dessinerFrise();
+};
+$('#detail .fermer').onclick = fermerDetail;
+addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#detail').hidden) fermerDetail(); });

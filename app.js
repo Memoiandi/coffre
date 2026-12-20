@@ -159,10 +159,14 @@ function coeurs() {
 function aller(nom) { ['menu', 'tresor', 'programme'].forEach(v => $('#' + v).hidden = v !== nom); }
 document.querySelectorAll('[data-retour]').forEach(b => b.onclick = e => { e.stopPropagation(); aller('menu'); });
 
+let premiere = true;
 $('#t-photos').onclick = async () => {
   aller('tresor');
-  if (derniere) return montrer(derniere);
-  try { await montrer(await suite); } catch { $('#message').textContent = 'Connexion perdue, réessaie ♥'; }
+  try {
+    // 1re entrée : le lot déjà préparé pendant l'ouverture ; ensuite, nouveau tirage à chaque fois
+    const lot = premiere ? suite : tirer(); premiere = false;
+    $('#galerie').innerHTML = ''; await montrer(await lot);
+  } catch { $('#message').textContent = 'Connexion perdue, réessaie ♥'; }
 };
 
 // Code du chantier (réglable dans config.js ; pin vide = pas de code)

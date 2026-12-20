@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s);
 const attendre = ms => new Promise(r => setTimeout(r, ms));
-let cle, contenu, urls = [], pile = [];
+let cle, contenu, urls = [], pile = [], suite, derniere = null, pinOk = false;
 
 for (let i = 0; i < 12; i++) {
   const r = document.createElement('i'), a = i * Math.PI / 6;
@@ -41,9 +41,9 @@ $('#form').addEventListener('submit', async e => {
   $('#porte').classList.add('ouvre'); await attendre(1500);
   $('#forteresse').classList.add('part'); $('#flash').classList.add('on'); await attendre(750);
   $('#forteresse').hidden = true; document.body.classList.add('ouvert');
-  $('#titre').textContent = contenu.titre; $('#message').textContent = contenu.message;
-  $('#tresor').hidden = false; coeurs(); $('#flash').classList.remove('on');
-  montrer(await prochaines);
+  $('#titre').textContent = $('#menu-titre').textContent = contenu.titre; $('#message').textContent = contenu.message;
+  suite = prochaines; suite.catch(() => {});
+  $('#menu').hidden = false; coeurs(); $('#flash').classList.remove('on');
 });
 
 // Tirage au hasard sans répétition tant que la photothèque n'est pas épuisée
@@ -83,8 +83,9 @@ function placer() {
   });
 }
 async function montrer(images) {
+  derniere = images;
   const g = $('#galerie'); g.innerHTML = '';
-  urls.forEach(URL.revokeObjectURL); urls = images.map(i => i.src);
+  urls.filter(u => !images.some(i => i.src === u)).forEach(u => URL.revokeObjectURL(u)); urls = images.map(i => i.src);
   // la 3e carte est celle du centre
   images.forEach(img => { const c = document.createElement('div'); c.className = 'carte'; c.append(img); g.append(c);
     c.onclick = () => pleinEcran(img.src);
@@ -153,3 +154,29 @@ function coeurs() {
     rendu.render(scene, cam);
   });
 }
+
+// ---------- menu et navigation ----------
+function aller(nom) { ['menu', 'tresor', 'programme'].forEach(v => $('#' + v).hidden = v !== nom); }
+document.querySelectorAll('[data-retour]').forEach(b => b.onclick = e => { e.stopPropagation(); aller('menu'); });
+
+$('#t-photos').onclick = async () => {
+  aller('tresor');
+  if (derniere) return montrer(derniere);
+  try { await montrer(await suite); } catch { $('#message').textContent = 'Connexion perdue, réessaie ♥'; }
+};
+
+// Code du chantier (réglable dans config.js ; pin vide = pas de code)
+const PIN = (typeof CONFIG !== 'undefined' && CONFIG.pin) ? String(CONFIG.pin) : '';
+$('#t-prog').onclick = () => {
+  if (!PIN || pinOk) return aller('programme');
+  $('#pin-champ').value = ''; $('#pin-etat').textContent = ''; $('#pin').hidden = false;
+  setTimeout(() => $('#pin-champ').focus(), 60);
+};
+$('#pin').addEventListener('click', e => { if (e.target.id === 'pin') $('#pin').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#pin').hidden = true; });
+$('#pin-form').addEventListener('submit', e => {
+  e.preventDefault(); const f = e.currentTarget;
+  if ($('#pin-champ').value.trim() === PIN) { pinOk = true; $('#pin').hidden = true; aller('programme'); return; }
+  $('#pin-etat').textContent = 'Code incorrect';
+  f.classList.remove('refus'); void f.offsetWidth; f.classList.add('refus'); navigator.vibrate?.(80);
+});

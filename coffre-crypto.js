@@ -3,8 +3,8 @@ const Coffre = (() => {
   const ITER = 600000, te = new TextEncoder(), td = new TextDecoder();
   const b64 = u => btoa(String.fromCharCode(...u));
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  // majuscules et espaces en trop ignorés : plus indulgent sur un clavier de téléphone
-  const norm = p => p.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  // majuscules, espaces en trop et forme de l'apostrophe ignorés : plus indulgent sur un clavier de téléphone
+  const norm = p => p.normalize('NFC').replace(/[\u2018\u2019\u02BC\u2032\u00B4`]/g, "'").trim().replace(/\s+/g, ' ').toLowerCase();
   async function key(pass, salt, iter = ITER) {
     const base = await crypto.subtle.importKey('raw', te.encode(norm(pass)), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', salt, iterations:iter}, base,

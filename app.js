@@ -240,8 +240,13 @@ async function dessinerFrise() {
       }
     }
     bloc.append(trait()); f.append(bloc);
+    if (!c) break; // l'étape suivante n'apparaît qu'une fois celle-ci validée
   }
-  f.append(el('div', 'suite', '?'), el('p', 'suite-txt', 'la suite se prépare…'));
+  const tout = prog.etapes.length && prog.etapes.every(e => choisis[e.id] && e.choix.some(x => x.id === choisis[e.id]));
+  if (tout && prog.fin) {
+    const fin = el('div', 'fin'); fin.append(el('div', 'fin-coeur', '♥'), el('h2', 'fin-titre', prog.fin.titre), el('p', 'fin-texte', prog.fin.texte));
+    f.append(fin);
+  } else f.append(el('div', 'suite', '?'), el('p', 'suite-txt', 'la suite se prépare…'));
   f.scrollTop = haut;
 }
 async function carte(e, x, k, courant, mini) {
